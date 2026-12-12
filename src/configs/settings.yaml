@@ -1,0 +1,108 @@
+project:
+  name: iran-trade-cost-pressure
+  random_seed: 42
+
+paths:
+  raw_customs_dir: data/raw/customs
+  raw_nerkhara_dir: data/raw/nerkhara
+  interim_dir: data/interim
+  processed_dir: data/processed
+  models_dir: models
+  reports_dir: reports
+
+data_sources:
+  customs:
+    hf_repo_id: Farmaanaa/iran_foreign_trade_customs
+    layer: mart
+    granularity: monthly
+    columns:
+      - flow
+      - year
+      - month
+      - granularity
+      - hs_code
+      - hs_desc
+      - customs
+      - country
+      - weight_kg
+      - value_rial
+      - value_usd
+      - source_file
+      - source_sheet
+      - load_ts
+  nerkhara:
+    base_url: https://nerkhara.com/api/v1
+    history_endpoint: /api/v1/history/{id}.csv
+    latest_endpoint: /api/v1/latest.json
+    # Replace placeholder IDs with the exact series IDs from NerkhAra docs/responses
+    series_ids:
+      usd_free_market: usd_sell
+      eur_free_market: eur_sell
+      brent_oil: brent
+      gold_18k: gerami_or_18k_id_here
+
+industries:
+  # Pilot example: update HS prefixes/codes and input/output roles after inspecting the dataset
+  chemical_petrochemical:
+    inputs_hs_prefixes: ["29", "39"]
+    outputs_hs_prefixes: ["3901", "3902", "2902"]
+    flows:
+      inputs: ["import"]
+      outputs: ["export"]
+
+preprocessing:
+  target_weight_unit: kg # kg | ton
+  target_value_unit: usd # usd | thousand_usd
+  min_positive_weight_kg: 1.0
+  min_positive_value_usd: 1.0
+  outlier_method: iqr # iqr | rolling_zscore
+  iqr_multiplier: 1.5
+  rolling_window_months: 6
+  winsorize_limits:
+    lower_quantile: 0.01
+    upper_quantile: 0.99
+  imputation:
+    unit_value_method: rolling_mean
+    rolling_periods: 3
+
+features:
+  lags_months: [1, 2, 3, 6]
+  rolling_windows_months: [3, 6]
+  fx_volatility_window_months: 3
+  min_hhi_share_threshold: 0.0
+
+targets:
+  forecast_horizons_months: [1, 2, 3]
+  cost_pressure_type: pct_change_unit_value
+  margin_proxy_type: export_to_import_unit_value_change_ratio
+  epsilon: 1.0e-6
+
+validation:
+  strategy: walk_forward
+  holdout_test_months: 18
+  n_splits: 5
+  test_size_months: 3
+  gap_months: 0
+
+modeling:
+  baselines:
+    - naive_last_value
+    - ridge
+    - lasso
+  ml_models:
+    - random_forest
+    - xgboost
+    - lightgbm
+  time_series_models:
+    - arimax
+    - prophet
+  deep_learning:
+    enabled: false
+    model_type: lstm
+    epochs: 50
+    batch_size: 16
+    learning_rate: 0.001
+    dropout: 0.3
+  optuna:
+    n_trials: 40
+    timeout_seconds: 600
