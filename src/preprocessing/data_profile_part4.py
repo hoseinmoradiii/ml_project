@@ -17,7 +17,7 @@ def section(t):
     print("\n" + "=" * 70 + f"\n{t}\n" + "=" * 70)
 
 
-# 1. تطبیق ماهانه و سالانه 1402 روی کلید
+# . تطبیق ماهانه و سالانه 1402 روی کلید
 section("1. 1402 monthly (summed) vs annual, per key")
 y = df[df["year"] == 1402]
 k3 = ["flow", "hs_code", "customs", "country"]
@@ -37,7 +37,6 @@ print("USD only-monthly keys (B):", round(j.loc[only_m, "value_usd_m"].sum() / 1
 print("sum positive diff (B):", round(both.loc[both["diff"] > 0, "diff"].sum() / 1e9, 2),
       "| sum negative diff (B):", round(both.loc[both["diff"] < 0, "diff"].sum() / 1e9, 2))
 
-# 2. کامل بودن سالانه‌ها
 section("2. annual totals by year x flow")
 ann = df[df.granularity == "annual"]
 print(ann.groupby(["year", "flow"]).agg(
@@ -46,7 +45,7 @@ print(ann.groupby(["year", "flow"]).agg(
     weight_Mt=("weight_kg", lambda s: round(s.sum() / 1e9, 1)),
     codes=("hs_code", "nunique")))
 
-# 3. کشور و گمرک
+# . کشور و گمرک
 section("3. country / customs variants")
 NR = r"[\s\u200c\-ـ]"
 
@@ -70,7 +69,7 @@ cs = df.groupby("country").agg(rows=("id", "size"), files=("source_file", "nuniq
 print("\ncountries appearing in few source files:")
 print(cs.sort_values("files").head(25))
 
-# 4. شکاف id
+# . شکاف id
 section("4. id ranges by source and gaps")
 r = df.groupby("src")["id"].agg(["min", "max", "size"])
 r["span"] = r["max"] - r["min"] + 1
@@ -82,7 +81,7 @@ s["next_src"] = s["src"].shift(-1)
 print("\nlargest gaps:")
 print(s[s.gap > 0].sort_values("gap", ascending=False).head(10))
 
-# 5. وزن کوچک و ارزش واحد
+# . وزن کوچک و ارزش واحد
 section("5. small weights and unit value")
 w = df[df.weight_kg > 0].copy()
 w["uv"] = w["value_usd"] / w["weight_kg"]
@@ -90,7 +89,7 @@ print("weight<1kg:", (w.weight_kg < 1).sum(), "| <10kg:", (w.weight_kg < 10).sum
 print(w["uv"].describe(percentiles=[.001, .01, .5, .99, .999]))
 print(w.nlargest(10, "uv")[["id", "year", "month", "hs_code", "country", "weight_kg", "value_usd", "uv", "src"]])
 
-# 6. کدهای HS خاص
+# . کدهای HS خاص
 section("6. special HS codes")
 print("non 8-digit numeric codes:", (~df["hs_code"].str.fullmatch(r"\d{8}")).sum())
 print("all zeros / all nines:", df["hs_code"].str.fullmatch(r"0+|9+").sum())
@@ -98,7 +97,7 @@ print("chapters present:", sorted(df["hs_code"].str[:2].unique()))
 print("crude oil 2709 rows:", df["hs_code"].str.startswith("2709").sum())
 print("natural gas 2711 rows:", df["hs_code"].str.startswith("2711").sum())
 
-# 7. جفت‌های کلید تکراری
+# . جفت‌های کلید تکراری
 section("7. business-key duplicate pairs")
 key = ["flow", "year", "month", "granularity", "hs_code", "customs", "country"]
 d = df[df.duplicated(subset=key, keep=False)].sort_values(key)
@@ -107,7 +106,7 @@ nun = d.groupby(key, dropna=False)[chk].nunique(dropna=False)
 print("groups where column differs:\n", (nun > 1).sum())
 print(d[key + ["id", "weight_kg", "value_usd", "src"]].head(36))
 
-# 8. شرح خراب
+# . شرح خراب
 section("8. corrupted descriptions")
 bad = df["hs_desc"].notna() & df["hs_desc"].astype(str).str.contains(r"#NAME\?|\?", regex=True)
 print("rows:", bad.sum(), "| unique codes:", df.loc[bad, "hs_code"].nunique())

@@ -23,7 +23,7 @@ def section(t):
     print("\n" + "=" * 70 + f"\n{t}\n" + "=" * 70)
 
 
-# A. ردیف‌های با کلید تجاری تکراری
+# . ردیف‌های با کلید تجاری تکراری
 section("A. business-key duplicates")
 key = ["flow", "year", "month", "granularity", "hs_code", "customs", "country"]
 dup = df[df.duplicated(subset=key, keep=False)].sort_values(key)
@@ -31,11 +31,10 @@ print("rows involved:", len(dup))
 print(dup[key + ["id", "weight_kg", "value_rial", "value_usd", "src"]])
 dup.to_csv(OUT_DIR / "business_key_duplicates.csv", index=False, encoding="utf-8-sig")
 
-# B. هر فایل منبع فقط یک flow دارد؟
 section("B. source file x flow")
 print(pd.crosstab(df["src"], df["flow"]))
 
-# C. تطبیق ماهانه و سالانه سال 1402
+# . تطبیق ماهانه و سالانه سال 1402
 section("C. 1402: monthly vs annual (billions)")
 y = df[df["year"] == 1402]
 
@@ -50,7 +49,7 @@ m_codes = set(y.loc[y.granularity == "monthly", "hs_code"])
 a_codes = set(y.loc[y.granularity == "annual", "hs_code"])
 print("\nHS codes only in monthly:", len(m_codes - a_codes), "| only in annual:", len(a_codes - m_codes))
 
-# D. شکاف id
+# . شکاف id
 section("D. id gaps")
 ids = df["id"].sort_values().to_numpy()
 gaps = ids[1:] - ids[:-1]
@@ -60,7 +59,7 @@ print("gap count:", mask.sum(), "| missing ids:", (gaps[mask] - 1).sum())
 print(pd.DataFrame({"after_id": ids[:-1][mask], "gap_size": gaps[mask] - 1})
       .sort_values("gap_size", ascending=False).head(10))
 
-# E. نسبت ریال/دلار
+# . نسبت ریال/دلار
 section("E. rial/usd ratio checks")
 d = df[df["value_usd"] > 0].copy()
 d["ratio"] = d["value_rial"] / d["value_usd"]
@@ -70,7 +69,7 @@ print("\nrows with ratio < 30000:", len(low))
 print(low.groupby(["year", "granularity", "flow"]).size())
 print(low.sort_values("ratio").head(10)[["id", "year", "month", "hs_code", "weight_kg", "value_rial", "value_usd", "ratio", "src"]])
 
-# F. hs_desc
+# . hs_desc
 section("F. hs_desc")
 norm = (df["hs_desc"].str.strip().str.replace(r"\s+", " ", regex=True)
         .str.replace("ي", "ی").str.replace("ك", "ک"))
@@ -85,7 +84,7 @@ print("\nmissing desc rows:", len(miss), "| code has desc elsewhere:", miss["hs_
 print(miss.groupby(["year", "granularity", "flow"]).size())
 print(miss.groupby("src").size())
 
-# G. فهرست کشور و گمرک
+# . فهرست کشور و گمرک
 section("G. country / customs lists")
 for c in ["country", "customs"]:
     vals = sorted(df[c].dropna().unique())
@@ -94,7 +93,7 @@ for c in ["country", "customs"]:
     print(f"\n{c}: {len(vals)} unique | after normalization: {n_norm}")
     print(vals)
 
-# H. ارزش کل و سهم فصل 27 (بدون سالانه 1402 تا دوباره‌شماری نشود)
+# . ارزش کل و سهم فصل 27 
 section("H. totals and chapter 27 share")
 base = df[~((df["year"] == 1402) & (df["granularity"] == "annual"))]
 t = base.groupby(["year", "flow"])["value_usd"].sum()
@@ -102,7 +101,7 @@ t27 = base[base["chapter"] == "27"].groupby(["year", "flow"])["value_usd"].sum()
 print("total USD (billions):\n", (t / 1e9).unstack().round(1))
 print("\nchapter 27 share:\n", (t27 / t).unstack().round(3))
 
-# I. صفرها
+# . صفرها
 section("I. zero rows")
 print("zero-weight by chapter:\n", df[df["weight_kg"] == 0].groupby("chapter").size().sort_values(ascending=False).head(10))
 print("\nusd == 0 rows:\n", df[df["value_usd"] == 0][["id", "year", "month", "hs_code", "weight_kg", "value_rial", "src"]])

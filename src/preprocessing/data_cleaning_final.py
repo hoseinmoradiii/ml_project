@@ -11,8 +11,8 @@ REPORTS = ROOT / "reports" / "data_quality"
 CLEAN.mkdir(parents=True, exist_ok=True)
 REPORTS.mkdir(parents=True, exist_ok=True)
 
-EXTREME_RATIO = 1000   # فاصله از میانه ارزش واحد همان کد (هر دو جهت)
-MIN_ROWS_CODE = 10     # حداقل ردیف مجاز یک کد تا میانه‌اش قابل اتکا باشد
+EXTREME_RATIO = 1000   
+MIN_ROWS_CODE = 10     
 
 
 def process(name):
@@ -37,11 +37,10 @@ def process(name):
     print(f"  weight <= 10 kg: {int((e['weight_kg'] <= 10).sum()):,} | weight exactly 1 kg: {int((e['weight_kg'] == 1).sum()):,}")
     print("  top HS codes:", e["hs_code"].value_counts().head(8).to_dict())
 
-    # علامت‌گذاری، نه حذف
     df["flag_price_extreme"] = extreme
     df["flag_uv_ok"] = df["flag_uv_ok"] & ~extreme
 
-    # فقط دلار صفر حذف می‌شود
+    #  دلار صفر حذف می‌شود
     drop = usd_zero
     removed = df[drop].copy()
     removed["reason"] = "usd_zero"

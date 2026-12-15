@@ -11,7 +11,6 @@ OUT.mkdir(parents=True, exist_ok=True)
 
 
 def save(d, name):
-    # utf-8-sig باعث می‌شود اکسل فارسی را درست نشان دهد
     d.to_csv(OUT / f"{name}.csv", index=False, encoding="utf-8-sig")
     print(f"{name}: {len(d)} rows")
 

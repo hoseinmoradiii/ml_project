@@ -11,11 +11,10 @@ REPORTS = ROOT / "reports" / "data_quality"
 INTERIM.mkdir(parents=True, exist_ok=True)
 REPORTS.mkdir(parents=True, exist_ok=True)
 
-# ---- قواعد ثابت و موقت (تا تأیید گروه) ----
 LOW_WEIGHT_KG = 1.0
 LOW_RATIO = 30000
 NON_COUNTRY = ["سایر کشورهای خارجی", "کشورخارجی", "مناطق آزاد", "مناطق ویژه"]
-# گروه‌های املایی کشور؛ فقط موارد قطعی. بعد از اجرا country_map.csv را بررسی کن.
+
 COUNTRY_GROUPS = [
     ["آذربایجان", "جمهوری آذربایجان"],
     ["اوروگوئه", "اروگوئه"],
@@ -28,7 +27,6 @@ COUNTRY_GROUPS = [
     ["مالدیوز", "مالدیو"],
     ["جماهیر عربی لیبی", "لیبی"],
     ["جمهوری دمکراتیک خلق لائوس", "لائوس"],
-    # گروه‌های جدید
     ["انگلستان", "انگلستان (بریتانیا)"],
     ["بلاروس", "بلوروس"],
     ["برونئی", "برونئی دارالسلام"],
@@ -59,7 +57,6 @@ def log_step(step, before, after, note=""):
 
 
 def base_norm(s):
-    # ي عربی -> ی ، ك عربی -> ک ، فاصله‌های تکراری و حاشیه
     return (s.str.replace("\u064a", "\u06cc", regex=False)
              .str.replace("\u0643", "\u06a9", regex=False)
              .str.replace(r"\s+", " ", regex=True)
@@ -79,9 +76,9 @@ def standardize(series, groups=()):
     if group_map:
         s = s.replace(group_map)
     counts = s.value_counts()
-    vals = pd.Series(counts.index)                       # مرتب‌شده بر اساس فراوانی
-    keys = vals.str.replace(KEY_CHARS, "", regex=True)   # کلید مقایسه بدون فاصله/خط تیره
-    canon = vals.groupby(keys).first()                   # پرتکرارترین شکل هر کلید
+    vals = pd.Series(counts.index)                       
+    keys = vals.str.replace(KEY_CHARS, "", regex=True)   
+    canon = vals.groupby(keys).first()                  
     key_map = {v: canon[k] for v, k in zip(vals, keys)}
     return s.map(key_map)
 
@@ -99,13 +96,11 @@ def save_map(raw, std, year, name):
 
 
 def clean_desc(s):
-    # علامت ? چسبیده به حروف فارسی = ی خراب‌شده
     t = s.str.replace(rf"(?<=[{PERSIAN}])\?|\?(?=[{PERSIAN}])", "\u06cc", regex=True)
     t = base_norm(t)
     return t.str.replace(r"^[\s\-\u2013\u0640]+", "", regex=True)  # حذف خط‌تیره‌های ابتدای شرح
 
 
-# ---------------- اجرا ----------------
 raw = pd.read_parquet(RAW_PATH)
 n0 = len(raw)
 df = raw.copy()
@@ -119,11 +114,10 @@ df["flow"] = df["flow"].astype("category")
 df["granularity"] = df["granularity"].astype("category")
 log_step("dtypes", n0, len(df), "month->Int64, load_ts->datetime")
 
-# 2. flag کلید تجاری تکراری (حذف نمی‌کنیم)
+# 2. flag کلید تجاری تکراری 
 key = ["flow", "year", "month", "granularity", "hs_code", "customs", "country"]
 df["flag_bk_dup"] = df.duplicated(subset=key, keep=False)
 
-# 3. متن‌ها (ستون‌های اصلی دست‌نخورده، ستون جدید می‌سازیم)
 df["customs_std"] = standardize(df["customs"])
 df["country_std"] = standardize(df["country"], COUNTRY_GROUPS)
 save_map(df["customs"], df["customs_std"], df["year"], "customs")
@@ -140,7 +134,6 @@ for label, col in [("raw", "hs_desc"), ("clean", "hs_desc_clean"), ("clean, no s
 df = df.drop(columns="_k")
 
 
-# شرح مرجع هر کد HS (پرتکرارترین شرح تمیزشده). فقط برای خواندن، نه برای گروه‌بندی
 cnt = (df.dropna(subset=["hs_desc_clean"])
          .groupby(["hs_code", "hs_desc_clean"]).size()
          .reset_index(name="rows")
@@ -154,7 +147,6 @@ df = df.drop(columns="hs_desc_std")
 print("desc still missing after fill:", int(df["hs_desc_final"].isna().sum()))
 
 
-# 4. flagها و ستون‌های کمکی
 df["hs_chapter"] = df["hs_code"].str[:2]
 df["ratio_rial_usd"] = df["value_rial"] / df["value_usd"].where(df["value_usd"] > 0)
 df["flag_zero_weight"] = df["weight_kg"] == 0
@@ -168,14 +160,13 @@ print("\nflag counts:")
 for c in [c for c in df.columns if c.startswith("flag_")]:
     print(f"  {c}: {int(df[c].sum()):,}")
 
-# 5. کنترل‌ها: هیچ ردیفی گم نشده و ارزش‌ها دست نخورده‌اند
 assert len(df) == n0
 assert df["id"].is_unique
 assert abs(df["value_usd"].sum() - raw["value_usd"].sum()) < 1
 assert abs(df["weight_kg"].sum() - raw["weight_kg"].sum()) < 1
 log_step("checks", n0, len(df), "ids unique, sums unchanged")
 
-# 6. جدا کردن ماهانه و سالانه
+# . جدا کردن ماهانه و سالانه
 monthly = df[df["granularity"] == "monthly"].reset_index(drop=True)
 annual = df[df["granularity"] == "annual"].reset_index(drop=True)
 assert len(monthly) + len(annual) == n0
