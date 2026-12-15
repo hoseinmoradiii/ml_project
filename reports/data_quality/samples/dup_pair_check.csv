@@ -1,0 +1,3 @@
+﻿id,flow,year,month,granularity,hs_code,hs_desc,customs,country,weight_kg,value_rial,value_usd,source_file,source_sheet,load_ts
+731219,export,1400,4.0,monthly,40021100,لاتکس استیون بوتادین کربو کسیله ولاتکس استیون بوتادین,منطقه ویژه اقتصادی گرمسار,عراق,46640.0,5877404847.0,28683.0,exp-month-cust-ctry-tariff (1).xlsx,آمار,2026-07-24T05:23:36
+731239,export,1400,4.0,monthly,40021100,لاتکس استیون بوتادین کربو کسیله ولاتکس استیون بوتادین,منطقه ویژه اقتصادی گرمسار,عراق,46640.0,6111974421.0,28683.0,exp-month-cust-ctry-tariff (1).xlsx,آمار,2026-07-24T05:23:36
