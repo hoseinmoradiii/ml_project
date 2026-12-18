@@ -1,0 +1,23 @@
+﻿[load raw] 2,256,480 -> 2,256,480 
+[dtypes] 2,256,480 -> 2,256,480 month->Int64, load_ts->datetime
+customs: unique raw=152 -> unique std=148, changed values=4
+country: unique raw=204 -> unique std=176, changed values=28
+HS codes with >1 description (raw): 3900
+HS codes with >1 description (clean): 3680
+HS codes with >1 description (clean, no spaces): 1667
+desc still missing after fill: 43
+
+flag counts:
+  flag_bk_dup: 36
+  flag_desc_missing: 2,138
+  flag_desc_corrupt: 31,413
+  flag_zero_weight: 418
+  flag_low_weight: 2,320
+  flag_usd_zero: 10
+  flag_ratio_low: 46
+  flag_non_country: 4,732
+  flag_uv_ok: 2,253,732
+[checks] 2,256,480 -> 2,256,480 ids unique, sums unchanged
+[split] 2,256,480 -> 2,256,480 monthly=1,909,705 annual=346,775
+
+Done. Outputs in C:\Users\padidar\Desktop\GitHub\ml_project\data\interim and C:\Users\padidar\Desktop\GitHub\ml_project\reports\data_quality

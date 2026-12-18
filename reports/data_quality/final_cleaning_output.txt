@@ -1,0 +1,22 @@
+﻿
+============================================================
+monthly: 1,909,705 rows
+============================================================
+price-extreme rows: 523 | their USD: 106.8M of 550.1B total
+  unit value too HIGH: 472 | too LOW: 51
+  weight <= 10 kg: 350 | weight exactly 1 kg: 119
+  top HS codes: {'29021900': 45, '39079999': 28, '29337990': 14, '39140090': 14, '12119099': 12, '39119090': 11, '29395900': 11, '29319090': 10}
+removed (usd_zero): 2 | flagged price-extreme: 523 | saved 1,909,703 rows
+
+============================================================
+annual: 346,775 rows
+============================================================
+price-extreme rows: 109 | their USD: 28.3M of 342.8B total
+  unit value too HIGH: 102 | too LOW: 7
+  weight <= 10 kg: 69 | weight exactly 1 kg: 26
+  top HS codes: {'39079999': 14, '29420090': 4, '28419000': 4, '32073090': 4, '39119090': 4, '39072990': 4, '85369040': 3, '29319090': 3}
+removed (usd_zero): 8 | flagged price-extreme: 109 | saved 346,767 rows
+
+   table  rows_before  removed_usd_zero  flagged_price_extreme  rows_after
+monthly      1909705                 2                    523     1909703
+ annual       346775                 8                    109      346767

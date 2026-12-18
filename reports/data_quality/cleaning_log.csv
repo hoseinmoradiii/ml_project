@@ -1,0 +1,5 @@
+﻿step,rows_before,rows_after,note
+load raw,2256480,2256480,
+dtypes,2256480,2256480,"month->Int64, load_ts->datetime"
+checks,2256480,2256480,"ids unique, sums unchanged"
+split,2256480,2256480,"monthly=1,909,705 annual=346,775"
