@@ -48,10 +48,9 @@ COUNTRY_GROUPS = [
 PERSIAN = "\u0600-\u06FF"
 KEY_CHARS = r"[\s\u200c\-\u0640]"
 
-log = []
 
 
-def log_step(step, before, after, note=""):
+def log_step(log, step, before, after, note=""):
     log.append({"step": step, "rows_before": before, "rows_after": after, "note": note})
     print(f"[{step}] {before:,} -> {after:,} {note}")
 
@@ -101,79 +100,86 @@ def clean_desc(s):
     return t.str.replace(r"^[\s\-\u2013\u0640]+", "", regex=True)  # حذف خط‌تیره‌های ابتدای شرح
 
 
-raw = pd.read_parquet(RAW_PATH)
-n0 = len(raw)
-df = raw.copy()
-log_step("load raw", n0, len(df))
+def run_data_cleaning():
+    log = []
 
-# 1. نوع داده‌ها
-df["month"] = df["month"].astype("Int64")
-df["load_ts"] = pd.to_datetime(df["load_ts"], errors="coerce")
-assert df["load_ts"].notna().all(), "load_ts parse problem"
-df["flow"] = df["flow"].astype("category")
-df["granularity"] = df["granularity"].astype("category")
-log_step("dtypes", n0, len(df), "month->Int64, load_ts->datetime")
+    raw = pd.read_parquet(RAW_PATH)
+    n0 = len(raw)
+    df = raw.copy()
+    log_step(log, "load raw", n0, len(df))
 
-# 2. flag کلید تجاری تکراری 
-key = ["flow", "year", "month", "granularity", "hs_code", "customs", "country"]
-df["flag_bk_dup"] = df.duplicated(subset=key, keep=False)
+    # 1. نوع داده‌ها
+    df["month"] = df["month"].astype("Int64")
+    df["load_ts"] = pd.to_datetime(df["load_ts"], errors="coerce")
+    assert df["load_ts"].notna().all(), "load_ts parse problem"
+    df["flow"] = df["flow"].astype("category")
+    df["granularity"] = df["granularity"].astype("category")
+    log_step(log, "dtypes", n0, len(df), "month->Int64, load_ts->datetime")
 
-df["customs_std"] = standardize(df["customs"])
-df["country_std"] = standardize(df["country"], COUNTRY_GROUPS)
-save_map(df["customs"], df["customs_std"], df["year"], "customs")
-save_map(df["country"], df["country_std"], df["year"], "country")
+    # 2. flag کلید تجاری تکراری 
+    key = ["flow", "year", "month", "granularity", "hs_code", "customs", "country"]
+    df["flag_bk_dup"] = df.duplicated(subset=key, keep=False)
 
-df["hs_desc_clean"] = clean_desc(df["hs_desc"])
-df["flag_desc_missing"] = df["hs_desc"].isna()
-df["flag_desc_corrupt"] = df["hs_desc"].str.contains(r"\?", regex=True, na=False)
+    df["customs_std"] = standardize(df["customs"])
+    df["country_std"] = standardize(df["country"], COUNTRY_GROUPS)
+    save_map(df["customs"], df["customs_std"], df["year"], "customs")
+    save_map(df["country"], df["country_std"], df["year"], "country")
 
-df["_k"] = df["hs_desc_clean"].str.replace(KEY_CHARS, "", regex=True)
-for label, col in [("raw", "hs_desc"), ("clean", "hs_desc_clean"), ("clean, no spaces", "_k")]:
-    n = int((df.groupby("hs_code")[col].nunique() > 1).sum())
-    print(f"HS codes with >1 description ({label}): {n}")
-df = df.drop(columns="_k")
+    df["hs_desc_clean"] = clean_desc(df["hs_desc"])
+    df["flag_desc_missing"] = df["hs_desc"].isna()
+    df["flag_desc_corrupt"] = df["hs_desc"].str.contains(r"\?", regex=True, na=False)
 
-
-cnt = (df.dropna(subset=["hs_desc_clean"])
-         .groupby(["hs_code", "hs_desc_clean"]).size()
-         .reset_index(name="rows")
-         .sort_values(["hs_code", "rows"], ascending=[True, False]))
-hs_map = (cnt.drop_duplicates("hs_code")[["hs_code", "hs_desc_clean"]]
-             .rename(columns={"hs_desc_clean": "hs_desc_std"}))
-hs_map.to_csv(REPORTS / "hs_desc_map.csv", index=False, encoding="utf-8-sig")
-df = df.merge(hs_map, on="hs_code", how="left")
-df["hs_desc_final"] = df["hs_desc_clean"].fillna(df["hs_desc_std"])
-df = df.drop(columns="hs_desc_std")
-print("desc still missing after fill:", int(df["hs_desc_final"].isna().sum()))
+    df["_k"] = df["hs_desc_clean"].str.replace(KEY_CHARS, "", regex=True)
+    for label, col in [("raw", "hs_desc"), ("clean", "hs_desc_clean"), ("clean, no spaces", "_k")]:
+        n = int((df.groupby("hs_code")[col].nunique() > 1).sum())
+        print(f"HS codes with >1 description ({label}): {n}")
+    df = df.drop(columns="_k")
 
 
-df["hs_chapter"] = df["hs_code"].str[:2]
-df["ratio_rial_usd"] = df["value_rial"] / df["value_usd"].where(df["value_usd"] > 0)
-df["flag_zero_weight"] = df["weight_kg"] == 0
-df["flag_low_weight"] = (df["weight_kg"] > 0) & (df["weight_kg"] < LOW_WEIGHT_KG)
-df["flag_usd_zero"] = df["value_usd"] == 0
-df["flag_ratio_low"] = df["ratio_rial_usd"] < LOW_RATIO
-df["flag_non_country"] = base_norm(df["country"]).isin(NON_COUNTRY)
-df["flag_uv_ok"] = (df["weight_kg"] >= LOW_WEIGHT_KG) & (df["value_usd"] > 0)
+    cnt = (df.dropna(subset=["hs_desc_clean"])
+            .groupby(["hs_code", "hs_desc_clean"]).size()
+            .reset_index(name="rows")
+            .sort_values(["hs_code", "rows"], ascending=[True, False]))
+    hs_map = (cnt.drop_duplicates("hs_code")[["hs_code", "hs_desc_clean"]]
+                .rename(columns={"hs_desc_clean": "hs_desc_std"}))
+    hs_map.to_csv(REPORTS / "hs_desc_map.csv", index=False, encoding="utf-8-sig")
+    df = df.merge(hs_map, on="hs_code", how="left")
+    df["hs_desc_final"] = df["hs_desc_clean"].fillna(df["hs_desc_std"])
+    df = df.drop(columns="hs_desc_std")
+    print("desc still missing after fill:", int(df["hs_desc_final"].isna().sum()))
 
-print("\nflag counts:")
-for c in [c for c in df.columns if c.startswith("flag_")]:
-    print(f"  {c}: {int(df[c].sum()):,}")
 
-assert len(df) == n0
-assert df["id"].is_unique
-assert abs(df["value_usd"].sum() - raw["value_usd"].sum()) < 1
-assert abs(df["weight_kg"].sum() - raw["weight_kg"].sum()) < 1
-log_step("checks", n0, len(df), "ids unique, sums unchanged")
+    df["hs_chapter"] = df["hs_code"].str[:2]
+    df["ratio_rial_usd"] = df["value_rial"] / df["value_usd"].where(df["value_usd"] > 0)
+    df["flag_zero_weight"] = df["weight_kg"] == 0
+    df["flag_low_weight"] = (df["weight_kg"] > 0) & (df["weight_kg"] < LOW_WEIGHT_KG)
+    df["flag_usd_zero"] = df["value_usd"] == 0
+    df["flag_ratio_low"] = df["ratio_rial_usd"] < LOW_RATIO
+    df["flag_non_country"] = base_norm(df["country"]).isin(NON_COUNTRY)
+    df["flag_uv_ok"] = (df["weight_kg"] >= LOW_WEIGHT_KG) & (df["value_usd"] > 0)
 
-# . جدا کردن ماهانه و سالانه
-monthly = df[df["granularity"] == "monthly"].reset_index(drop=True)
-annual = df[df["granularity"] == "annual"].reset_index(drop=True)
-assert len(monthly) + len(annual) == n0
-monthly.to_parquet(INTERIM / "trade_monthly.parquet", index=False)
-annual.to_parquet(INTERIM / "trade_annual.parquet", index=False)
-log_step("split", n0, len(monthly) + len(annual),
+    print("\nflag counts:")
+    for c in [c for c in df.columns if c.startswith("flag_")]:
+        print(f"  {c}: {int(df[c].sum()):,}")
+
+    assert len(df) == n0
+    assert df["id"].is_unique
+    assert abs(df["value_usd"].sum() - raw["value_usd"].sum()) < 1
+    assert abs(df["weight_kg"].sum() - raw["weight_kg"].sum()) < 1
+    log_step(log, "checks", n0, len(df), "ids unique, sums unchanged")
+
+    # . جدا کردن ماهانه و سالانه
+    monthly = df[df["granularity"] == "monthly"].reset_index(drop=True)
+    annual = df[df["granularity"] == "annual"].reset_index(drop=True)
+    assert len(monthly) + len(annual) == n0
+    monthly.to_parquet(INTERIM / "trade_monthly.parquet", index=False)
+    annual.to_parquet(INTERIM / "trade_annual.parquet", index=False)
+    log_step(log, "split", n0, len(monthly) + len(annual),
          f"monthly={len(monthly):,} annual={len(annual):,}")
 
-pd.DataFrame(log).to_csv(REPORTS / "cleaning_log.csv", index=False, encoding="utf-8-sig")
-print("\nDone. Outputs in", INTERIM, "and", REPORTS)
+    pd.DataFrame(log).to_csv(REPORTS / "cleaning_log.csv", index=False, encoding="utf-8-sig")
+    print("\nDone. Outputs in", INTERIM, "and", REPORTS)
+
+
+if __name__ == "__main__":
+    run_data_cleaning()

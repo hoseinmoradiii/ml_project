@@ -57,6 +57,19 @@ def process(name):
             "flagged_price_extreme": int(extreme.sum()), "rows_after": len(clean)}
 
 
-summary = pd.DataFrame([process(n) for n in ["monthly", "annual"]])
-summary.to_csv(REPORTS / "final_cleaning_log.csv", index=False, encoding="utf-8-sig")
-print("\n", summary.to_string(index=False))
+def run_final_cleaning():
+    summary = pd.DataFrame([
+        process(n) for n in ["monthly", "annual"]
+    ])
+
+    summary.to_csv(
+        REPORTS / "final_cleaning_log.csv",
+        index=False,
+        encoding="utf-8-sig"
+    )
+
+    print("\n", summary.to_string(index=False))
+
+
+if __name__ == "__main__":
+    run_final_cleaning()

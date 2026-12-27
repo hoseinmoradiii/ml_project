@@ -9,7 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def check(name, condition):
-    print(("OK    " if condition else "FAIL  ") + name)
+    if condition:
+        print("OK    " + name)
+    else:
+        print("FAIL  " + name)
+        raise AssertionError(f"Validation failed: {name}")
 
 
 def validate_interim():
