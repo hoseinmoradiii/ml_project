@@ -799,3 +799,13 @@
 - README به مسیر صحیح `python3 src/app.py` اصلاح شد.
 - پارامترهای پیش‌پردازش در `src/configs/settings.yaml` متمرکز شدند.
 - تست‌های واحد اولیه برای نرمال‌سازی توضیحات کالا و نام کشور/گمرک در `tests/test_preprocessing.py` اضافه شد.
+
+## ۱۷. مهندسی ویژگی (Feature Engineering)
+
+- مرحله ششم `src/app.py` اکنون پنل‌های ویژگی را می‌سازد و اعتبارسنجی FE را اجرا می‌کند.
+- خروجی‌ها در `data/processed/` ذخیره می‌شوند: `panel_heading_monthly.parquet`، `panel_industry_monthly.parquet` و `macro_nerkhara_monthly.parquet`.
+- ممیزی پیوستگی در `reports/data_quality/hs_heading_continuity.csv` و `hs_code_continuity.csv` تولید شد؛ فیلتر پنل: `active_months >= 60` و `max_gap_months <= 2`.
+- پرچم‌های `flag_uv_outlier_20x`، `flag_uv_outlier_iqr` و `flag_uv_ok_strict` به خروجی پاک‌سازی نهایی اضافه شدند و FE از `flag_uv_ok_strict` برای ارزش واحد وزنی استفاده می‌کند.
+- پنل Heading هم برای واردات و هم صادرات ساخته شد؛ برای ردیف‌های import هدف `target_cost_h*` و برای export هدف `target_export_uv_h*` است، در حالی که هدف حاشیه سود در سطح صنعت با `target_margin_h*` محاسبه می‌شود.
+- محدودیت داده کلان: NerkhAra برای سال‌های ۱۳۹۷–۱۴۰۲ فقط دلار بازار آزاد را پوشش می‌دهد؛ ستون‌های یورو و برنت در `macro_nerkhara_monthly.parquet` برای این بازه `NaN` هستند و ساختگی پر نشده‌اند.
+- تست‌های ضد نشت در `tests/test_feature_engineering.py` اضافه شد و `jdatetime` به `requirements.txt` افزوده شد.
