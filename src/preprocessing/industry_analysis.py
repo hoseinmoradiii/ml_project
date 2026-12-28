@@ -22,21 +22,28 @@ pd.set_option("display.max_colwidth", 60)
 # LOAD DATA
 # ============================================================
 
-m = pd.read_parquet(
-    ROOT / "data" / "interim" / "trade_monthly.parquet",
-    columns=[
-        "id", "flow", "year", "month", "hs_code",
-        "hs_chapter", "hs_desc_final",
-        "value_usd", "weight_kg", "flag_uv_ok"
-    ]
-)
+m = None
+ALL_YM = None
 
-m["flow"] = m["flow"].astype(str)
-m["ym"] = m["year"] * 100 + m["month"].astype(int)
 
-m["hs_heading"] = m["hs_code"].str[:4]
+def _ensure_data():
+    global m, ALL_YM
+    if m is not None:
+        return
 
-ALL_YM = sorted(m["ym"].unique())
+    m = pd.read_parquet(
+        ROOT / "data" / "clean" / "trade_monthly_clean.parquet",
+        columns=[
+            "id", "flow", "year", "month", "hs_code",
+            "hs_chapter", "hs_desc_final",
+            "value_usd", "weight_kg", "flag_uv_ok"
+        ]
+    )
+
+    m["flow"] = m["flow"].astype(str)
+    m["ym"] = m["year"] * 100 + m["month"].astype(int)
+    m["hs_heading"] = m["hs_code"].str[:4]
+    ALL_YM = sorted(m["ym"].unique())
 
 
 # ============================================================
@@ -74,6 +81,7 @@ def summarize(level):
 
 
 def analyze_chapters_and_headings():
+    _ensure_data()
     print("\n" + "=" * 70)
     print("A. CHAPTER AND HEADING ANALYSIS")
     print("=" * 70)
@@ -183,6 +191,7 @@ def monthly_series(df):
 
 
 def analyze_industries():
+    _ensure_data()
     print("\n" + "=" * 70)
     print("B. INDUSTRY ANALYSIS")
     print("=" * 70)
@@ -287,8 +296,12 @@ def analyze_industries():
 # MAIN
 # ============================================================
 
-if __name__ == "__main__":
+def run_analysis():
+    _ensure_data()
     analyze_chapters_and_headings()
     analyze_industries()
-
     print("\nDone.")
+
+
+if __name__ == "__main__":
+    run_analysis()
