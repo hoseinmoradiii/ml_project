@@ -32,23 +32,28 @@ data_sources:
       - load_ts
   nerkhara:
     base_url: https://nerkhara.com/api/v1
+    days_url_template: https://nerkhara.com/data/days-{jalali_year}.json
     history_endpoint: /api/v1/history/{id}.csv
     latest_endpoint: /api/v1/latest.json
-    # Replace placeholder IDs with the exact series IDs from NerkhAra docs/responses
     series_ids:
-      usd_free_market: usd_sell
-      eur_free_market: eur_sell
+      usd_free_market: usd
+      eur_free_market: eur
       brent_oil: brent
-      gold_18k: gerami_or_18k_id_here
+    day_slugs:
+      usd_mkt: dollar
+      eur_mkt: euro
+      brent: naft-brent
 
 industries:
-  # Pilot example: update HS prefixes/codes and input/output roles after inspecting the dataset
-  chemical_petrochemical:
-    inputs_hs_prefixes: ["29", "39"]
-    outputs_hs_prefixes: ["3901", "3902", "2902"]
-    flows:
-      inputs: ["import"]
-      outputs: ["export"]
+  chemicals_petrochem:
+    import_chapters: ["28", "29", "39"]
+    export_chapters: ["29", "31", "39"]
+  basic_metals:
+    import_chapters: ["26", "72", "74", "76"]
+    export_chapters: ["72", "74", "76"]
+  food_oils:
+    import_chapters: ["10", "12", "15", "17"]
+    export_chapters: ["15", "19", "20", "21"]
 
 preprocessing:
   target_weight_unit: kg # kg | ton
@@ -72,6 +77,14 @@ features:
   rolling_windows_months: [3, 6]
   fx_volatility_window_months: 3
   min_hhi_share_threshold: 0.0
+  panel:
+    flows: ["import", "export"]
+    min_active_months: 60
+    max_gap_months: 2
+    ffill_max_months: 2
+    uv_strict_flag: flag_uv_ok_strict
+    uv_outlier_20x_flag: flag_uv_outlier_20x
+    uv_outlier_iqr_flag: flag_uv_outlier_iqr
 
 targets:
   forecast_horizons_months: [1, 2, 3]
@@ -84,7 +97,7 @@ validation:
   holdout_test_months: 18
   n_splits: 5
   test_size_months: 3
-  gap_months: 0
+  gap_months: 3
 
 modeling:
   baselines:

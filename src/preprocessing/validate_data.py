@@ -125,6 +125,14 @@ def _validate_clean_table(name, clean, interim):
     check(f"{name}: no nonpositive USD flag remains", not clean["flag_usd_nonpositive"].any())
     check(f"{name}: price-extreme rows excluded from uv_ok", (clean.loc[clean["flag_price_extreme"], "flag_uv_ok"] == False).all())
     check(f"{name}: uv_ok rows have usable weight/usd", (clean.loc[clean["flag_uv_ok"], "weight_kg"] >= 1.0).all() and (clean.loc[clean["flag_uv_ok"], "value_usd"] > 0).all())
+    check(
+        f"{name}: strict uv flag consistent",
+        (clean["flag_uv_ok_strict"] == (clean["flag_uv_ok"] & ~clean["flag_uv_outlier_20x"])).all(),
+    )
+    check(
+        f"{name}: strict uv is subset of uv_ok",
+        clean.loc[clean["flag_uv_ok_strict"], "flag_uv_ok"].all(),
+    )
 
     _check_common(clean, name, monthly=(name == "monthly"))
 
