@@ -53,17 +53,19 @@ industries:
 preprocessing:
   target_weight_unit: kg # kg | ton
   target_value_unit: usd # usd | thousand_usd
-  min_positive_weight_kg: 1.0
-  min_positive_value_usd: 1.0
-  outlier_method: iqr # iqr | rolling_zscore
-  iqr_multiplier: 1.5
-  rolling_window_months: 6
-  winsorize_limits:
-    lower_quantile: 0.01
-    upper_quantile: 0.99
-  imputation:
-    unit_value_method: rolling_mean
-    rolling_periods: 3
+  low_weight_kg: 1.0
+  ratio_low_threshold: 30000.0
+  ratio_unusual_quantile: 0.001
+  ratio_min_group_rows: 100
+  non_country_values:
+    - سایر کشورهای خارجی
+    - کشورخارجی
+    - مناطق آزاد
+    - مناطق ویژه
+  outlier_method: median_log_deviation
+  outlier_ratio: 1000.0
+  min_rows_code: 10
+  fallback_min_rows: 30
 
 features:
   lags_months: [1, 2, 3, 6]

@@ -12,21 +12,21 @@ def main():
     print("STARTING ML PROJECT PIPELINE")
     print("=" * 70)
 
-    #  Initial data cleaning
-    print("\n[1/4] RUNNING DATA CLEANING")
+    print("\n[1/5] RUNNING DATA CLEANING")
     run_data_cleaning()
 
-    #  Validate interim data
-    print("\n[2/4] VALIDATING INTERIM DATA")
+    print("\n[2/5] VALIDATING INTERIM DATA")
     validate_interim()
 
-    #  Final data cleaning
-    print("\n[3/4] RUNNING FINAL CLEANING")
+    print("\n[3/5] RUNNING FINAL CLEANING")
     run_final_cleaning()
 
-    #  Validate final data
-    print("\n[4/4] VALIDATING CLEAN DATA")
+    print("\n[4/5] VALIDATING CLEAN DATA")
     validate_clean()
+
+    print("\n[5/5] RUNNING INDUSTRY ANALYSIS")
+    from preprocessing.industry_analysis import run_analysis
+    run_analysis()
 
     print("\n" + "=" * 70)
     print("PIPELINE COMPLETED SUCCESSFULLY")
